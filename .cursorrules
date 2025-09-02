@@ -1,0 +1,75 @@
+# Cursor Project Rules — Farm Fund
+
+/app
+/(auth)
+/login
+/forgot-password
+/(protected)
+/dashboard
+/admin/roles
+/admin/users
+/companies
+/farmers
+/products
+/purchases
+/indents/[id]
+/deliveries
+/returns
+/damages
+/payments
+/expenses
+/approvals
+/(components)
+DataTable/_, Forms/_, Charts/_, Upload/_
+/api
+/auth/_
+/companies/_
+/farmers/_
+/products/_
+/purchases/_
+/indents/_
+/deliveries/_
+/returns/_
+/damages/_
+/payments/_
+/expenses/_
+/reports/_
+/uploads/presign
+/lib (zod schemas, auth, rbac, db, storage, logger)
+/prisma (schema.prisma, migrations, seed.ts)
+/tests (unit + e2e)
+
+[testing]
+
+- Unit test math for inventory recompute, payment ledger, overdue detection.
+- Playwright flows: auth, CRUD, indent→multi-delivery, over-delivery blocked, required uploads on dispatch.
+
+[performance]
+
+- Avoid N+1 with `include` & indexes.
+- Use pagination on all list pages (default 20).
+- Use `SELECT COUNT(*) OVER()` patterns or separate count queries.
+
+[security]
+
+- BCrypt passwords, session cookies httpOnly/secure, CSRF via NextAuth.
+- Rate-limit login and write APIs.
+- Validate mime/size on uploads; store only presigned URLs.
+
+[copy]
+
+- Keep UI copy friendly and concise; show empty-state helpers.
+
+[how-to-respond]
+
+- When asked to make changes, output only the minimal diff: list of changed paths + full file contents for each changed file. Do not rewrite unrelated files. Keep schema stable.
+- Always include quick manual test steps after code blocks.
+
+[commands]
+
+- Dev: `pnpm dev`
+- DB: `pnpm prisma migrate dev` / `pnpm prisma db seed`
+- Test: `pnpm test` / `pnpm playwright test`
+- Lint: `pnpm lint` / `pnpm format`
+
+[end]

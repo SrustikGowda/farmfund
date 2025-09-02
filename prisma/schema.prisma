@@ -1,0 +1,457 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===== ENUMS =====
+
+enum UserRole {
+  ADMIN
+  EXECUTIVE
+  STAFF
+}
+
+enum PurchaseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum IndentStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum DeliveryStatus {
+  PENDING
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+enum ReturnStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSED
+}
+
+enum DamageStatus {
+  REPORTED
+  INVESTIGATING
+  APPROVED
+  REJECTED
+  COMPENSATED
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  COMPLETED
+  OVERDUE
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ===== MODELS =====
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      UserRole
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  purchases    Purchase[]
+  indents     Indent[]
+  deliveries  Delivery[]
+  returns     Return[]
+  damages     Damage[]
+  payments    Payment[]
+  expenses   Expense[]
+  approvals  Approval[]
+
+  @@index([email])
+  @@index([companyId])
+  @@index([role])
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  name        String
+  address     String?
+  phone       String?
+  email       String?
+  gstNumber  String?  @unique
+  panNumber  String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  users      User[]
+  farmers    Farmer[]
+  products   Product[]
+  purchases  Purchase[]
+  indents    Indent[]
+  deliveries Delivery[]
+  returns    Return[]
+  damages    Damage[]
+  payments   Payment[]
+  expenses   Expense[]
+  approvals  Approval[]
+
+  @@index([name])
+  @@index([gstNumber])
+  @@index([panNumber])
+}
+
+model Farmer {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String?
+  address     String?
+  bankDetails String?
+  companyId   String
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  purchases  Purchase[]
+  indents    Indent[]
+  deliveries Delivery[]
+  returns    Return[]
+  damages    Damage[]
+  payments   Payment[]
+
+  @@index([name])
+  @@index([companyId])
+  @@index([phone])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  unit        String
+  price       Decimal  @db.Decimal(10, 2)
+  companyId   String
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  purchases  Purchase[]
+  indents    Indent[]
+  deliveries Delivery[]
+  returns    Return[]
+  damages    Damage[]
+
+  @@index([name])
+  @@index([companyId])
+  @@index([price])
+}
+
+model Purchase {
+  id          String        @id @default(cuid())
+  farmerId    String
+  farmer      Farmer        @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity    Decimal       @db.Decimal(10, 2)
+  price       Decimal       @db.Decimal(10, 2)
+  totalAmount Decimal       @db.Decimal(10, 2)
+  status      PurchaseStatus
+  companyId   String
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purchaseDate DateTime
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  indents    Indent[]
+  deliveries Delivery[]
+  returns    Return[]
+  damages    Damage[]
+  payments   Payment[]
+
+  @@index([farmerId])
+  @@index([productId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([purchaseDate])
+  @@index([status])
+}
+
+model Indent {
+  id          String      @id @default(cuid())
+  purchaseId  String
+  purchase    Purchase    @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  farmerId    String
+  farmer      Farmer      @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity    Decimal     @db.Decimal(10, 2)
+  status      IndentStatus
+  companyId   String
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  indentDate  DateTime
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  deliveries Delivery[]
+  returns    Return[]
+  damages    Damage[]
+
+  @@index([purchaseId])
+  @@index([farmerId])
+  @@index([productId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([indentDate])
+  @@index([status])
+}
+
+model Delivery {
+  id          String         @id @default(cuid())
+  indentId    String
+  indent      Indent         @relation(fields: [indentId], references: [id], onDelete: Cascade)
+  purchaseId  String
+  purchase    Purchase       @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  farmerId    String
+  farmer      Farmer         @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity    Decimal        @db.Decimal(10, 2)
+  status      DeliveryStatus
+  companyId   String
+  company     Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveryDate DateTime
+  weighmentProof String?     // File URL
+  dispatchProof String?      // File URL
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  // Relations
+  returns    Return[]
+  damages    Damage[]
+  payments   Payment[]
+
+  @@index([indentId])
+  @@index([purchaseId])
+  @@index([farmerId])
+  @@index([productId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([deliveryDate])
+  @@index([status])
+}
+
+model Return {
+  id          String      @id @default(cuid())
+  indentId    String
+  indent      Indent      @relation(fields: [indentId], references: [id], onDelete: Cascade)
+  deliveryId  String
+  delivery    Delivery    @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  purchaseId  String
+  purchase    Purchase    @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  farmerId    String
+  farmer      Farmer      @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity    Decimal     @db.Decimal(10, 2)
+  reason      String
+  status      ReturnStatus
+  companyId   String
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  returnDate  DateTime
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([indentId])
+  @@index([deliveryId])
+  @@index([purchaseId])
+  @@index([farmerId])
+  @@index([productId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([returnDate])
+  @@index([status])
+}
+
+model Damage {
+  id          String       @id @default(cuid())
+  indentId    String
+  indent      Indent       @relation(fields: [indentId], references: [id], onDelete: Cascade)
+  deliveryId  String
+  delivery    Delivery     @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  purchaseId  String
+  purchase    Purchase     @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  farmerId    String
+  farmer      Farmer       @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity    Decimal      @db.Decimal(10, 2)
+  description String
+  status      DamageStatus
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  damageDate  DateTime
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([indentId])
+  @@index([deliveryId])
+  @@index([purchaseId])
+  @@index([farmerId])
+  @@index([productId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([damageDate])
+  @@index([status])
+}
+
+model Payment {
+  id          String       @id @default(cuid())
+  purchaseId  String
+  purchase    Purchase     @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  deliveryId  String?
+  delivery    Delivery?    @relation(fields: [deliveryId], references: [id], onDelete: SetNull)
+  farmerId    String
+  farmer      Farmer       @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  amount      Decimal      @db.Decimal(10, 2)
+  status      PaymentStatus
+  creditPeriod Int         // Days
+  dueDate    DateTime
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentDate DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([purchaseId])
+  @@index([deliveryId])
+  @@index([farmerId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([dueDate])
+  @@index([status])
+  @@index([creditPeriod])
+}
+
+model Expense {
+  id          String        @id @default(cuid())
+  description String
+  amount      Decimal       @db.Decimal(10, 2)
+  category    String
+  status      ExpenseStatus
+  companyId   String
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenseDate DateTime
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([expenseDate])
+  @@index([status])
+  @@index([category])
+}
+
+model Approval {
+  id          String         @id @default(cuid())
+  entityType  String         // 'purchase', 'indent', 'delivery', 'return', 'damage', 'expense'
+  entityId    String
+  status      ApprovalStatus
+  companyId   String
+  company     Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  approvedBy  String?
+  approvedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([entityType])
+  @@index([entityId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([status])
+  @@index([approvedBy])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  token     String   @unique
+  expires   DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([token])
+  @@index([expires])
+}
+
+// ===== INVENTORY STRATEGY COMMENT =====
+// 
+// INVENTORY CALCULATION STRATEGY:
+// 
+// Option 1: Materialized View (Recommended for performance)
+// - Create a materialized view that refreshes on schedule
+// - Calculates: total_purchased - total_delivered + total_returns - total_damages
+// - Refresh every 15 minutes or on-demand
+// 
+// Option 2: Derived Table (Real-time, but slower)
+// - Use Prisma queries with aggregations
+// - Calculate inventory on each request
+// - Good for real-time data, but may impact performance
+// 
+// Option 3: Hybrid Approach
+// - Cache inventory in Redis/Memory
+// - Update on each transaction
+// - Fallback to calculated queries
+// 
+// RECOMMENDED: Start with Option 2, migrate to Option 1 as data grows
