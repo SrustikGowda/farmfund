@@ -2,6 +2,7 @@ import * as z from 'zod'
 
 // Company validators
 export const companySchema = z.object({
+  id: z.string().optional(),
   name: z
     .string()
     .min(1, 'Company name is required')
@@ -34,15 +35,21 @@ export const companySchema = z.object({
   gstin: z.string().optional(),
   pan: z.string().optional(),
   status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 })
 
-export const createCompanySchema = companySchema
+export const createCompanySchema = companySchema.extend({
+  status: z.enum(['ACTIVE', 'INACTIVE']),
+})
 export const updateCompanySchema = companySchema.partial().extend({
   id: z.string().min(1, 'Company ID is required'),
+  status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
 })
 
 // Farmer validators
 export const farmerSchema = z.object({
+  id: z.string().optional(),
   name: z
     .string()
     .min(1, 'Farmer name is required')
@@ -81,17 +88,23 @@ export const farmerSchema = z.object({
   bankIfsc: z.string().optional(),
   status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
   companyId: z.string().min(1, 'Company is required'),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 })
 
-export const createFarmerSchema = farmerSchema
+export const createFarmerSchema = farmerSchema.extend({
+  status: z.enum(['ACTIVE', 'INACTIVE']),
+})
 export const updateFarmerSchema = farmerSchema.partial().extend({
   id: z.string().min(1, 'Farmer ID is required'),
+  status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
 })
 
 // Product validators
 export const measuringUnitSchema = z.enum(['KG', 'L', 'PCS'])
 
 export const productSchema = z.object({
+  id: z.string().optional(),
   name: z
     .string()
     .min(1, 'Product name is required')
@@ -108,11 +121,16 @@ export const productSchema = z.object({
   price: z.number().min(0, 'Price must be non-negative'),
   hsnCode: z.string().optional(),
   status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
 })
 
-export const createProductSchema = productSchema
+export const createProductSchema = productSchema.extend({
+  status: z.enum(['ACTIVE', 'INACTIVE']),
+})
 export const updateProductSchema = productSchema.partial().extend({
   id: z.string().min(1, 'Product ID is required'),
+  status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
 })
 
 // Common query parameters for pagination and search

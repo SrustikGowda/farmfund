@@ -3,11 +3,10 @@ import { assertPermission } from '@/lib/rbac'
 import {
   createFarmerSchema,
   queryParamsSchema,
-  type CreateFarmer,
 } from '@/lib/validations/master-data'
 
 // Mock data for development - replace with database calls
-let farmers = [
+const farmers = [
   {
     id: '1',
     name: 'Rajesh Kumar',
@@ -136,6 +135,10 @@ export async function POST(request: NextRequest) {
     const newFarmer = {
       id: String(farmers.length + 1),
       ...validatedData,
+      email: validatedData.email || '',
+      bankName: validatedData.bankName || '',
+      bankAccount: validatedData.bankAccount || '',
+      bankIfsc: validatedData.bankIfsc || '',
       createdAt: new Date(),
       updatedAt: new Date(),
     }

@@ -1,15 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
 import { assertPermission } from '@/lib/rbac'
 import {
   createCompanySchema,
   queryParamsSchema,
-  type CreateCompany,
 } from '@/lib/validations/master-data'
 
 // Mock data for development - replace with database calls
-let companies = [
+const companies = [
   {
     id: '1',
     name: 'Farm Fund Inc.',
@@ -132,6 +129,8 @@ export async function POST(request: NextRequest) {
     const newCompany = {
       id: String(companies.length + 1),
       ...validatedData,
+      gstin: validatedData.gstin || '',
+      pan: validatedData.pan || '',
       createdAt: new Date(),
       updatedAt: new Date(),
     }

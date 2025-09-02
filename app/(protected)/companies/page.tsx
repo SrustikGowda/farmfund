@@ -1,7 +1,9 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect } from 'react'
-import { DataTable } from '@/app/(components)/ui/DataTable'
+import { DataTable, DataTableColumn } from '@/app/(components)/ui/data-table'
 import { Button } from '@/app/(components)/ui/Button'
 import { Badge } from '@/app/(components)/ui/Badge'
 import {
@@ -218,7 +220,7 @@ export default function CompaniesPage() {
     }
   }
 
-  const columns = [
+  const columns: DataTableColumn<(typeof tableData)[0]>[] = [
     { key: 'name', label: 'Name', sortable: true },
     { key: 'code', label: 'Code', sortable: true },
     { key: 'phone', label: 'Phone', sortable: false },
@@ -251,7 +253,7 @@ export default function CompaniesPage() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => handleDelete(company.id)}
+          onClick={() => company.id && handleDelete(company.id)}
         >
           <Trash2 className="h-4 w-4" />
         </Button>

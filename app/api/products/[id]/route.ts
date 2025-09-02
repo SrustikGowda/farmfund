@@ -3,7 +3,7 @@ import { assertPermission } from '@/lib/rbac'
 import { updateProductSchema } from '@/lib/validations/master-data'
 
 // Mock data - this should be replaced with database calls
-let products = [
+const products = [
   {
     id: '1',
     name: 'Urea Fertilizer',

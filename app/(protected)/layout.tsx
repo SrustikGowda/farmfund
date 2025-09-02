@@ -1,6 +1,8 @@
 import { Sidebar } from '@/app/(components)/layout/Sidebar'
 import { Topbar } from '@/app/(components)/layout/Topbar'
 
+export const dynamic = 'force-dynamic'
+
 export default function ProtectedLayout({
   children,
 }: {

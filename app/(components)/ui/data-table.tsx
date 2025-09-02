@@ -22,7 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/app/(components)/ui/card'
-import { Badge } from '@/app/(components)/ui/Badge'
 import { ChevronLeft, ChevronRight, Download, Search } from 'lucide-react'
 
 export interface DataTableColumn<T> {
@@ -39,21 +38,19 @@ export interface DataTableProps<T> {
   loading?: boolean
   pagination?: {
     page: number
-    pageSize: number
+    limit: number
     total: number
-    onPageChange: (page: number) => void
-    onPageSizeChange: (pageSize: number) => void
+    totalPages: number
   }
-  search?: {
-    value: string
-    onSearch: (value: string) => void
-    placeholder?: string
-  }
+  search?: string
   sort?: {
-    field: keyof T | null
-    direction: 'asc' | 'desc' | null
-    onSort: (field: keyof T, direction: 'asc' | 'desc') => void
+    sortBy: string
+    sortOrder: 'asc' | 'desc'
   }
+  onSearchChange?: (value: string) => void
+  onSortChange?: (sort: { sortBy: string; sortOrder: 'asc' | 'desc' }) => void
+  onPageChange?: (page: number) => void
+  onLimitChange?: (limit: number) => void
   onExport?: () => void
   title?: string
   actions?: React.ReactNode
@@ -66,23 +63,27 @@ export function DataTable<T extends Record<string, any>>({
   pagination,
   search,
   sort,
+  onSearchChange,
+  onSortChange,
+  onPageChange,
+  onLimitChange,
   onExport,
   title,
   actions,
 }: DataTableProps<T>) {
-  const [searchValue, setSearchValue] = useState(search?.value || '')
+  const [searchValue, setSearchValue] = useState(search || '')
 
   const handleSearch = (value: string) => {
     setSearchValue(value)
-    search?.onSearch(value)
+    onSearchChange?.(value)
   }
 
-  const handleSort = (field: keyof T) => {
-    if (!sort) return
+  const handleSort = (field: string) => {
+    if (!onSortChange || !sort) return
 
-    const currentDirection = sort.field === field ? sort.direction : null
+    const currentDirection = sort.sortBy === field ? sort.sortOrder : null
     const newDirection = currentDirection === 'asc' ? 'desc' : 'asc'
-    sort.onSort(field, newDirection)
+    onSortChange({ sortBy: field, sortOrder: newDirection })
   }
 
   return (
@@ -101,12 +102,12 @@ export function DataTable<T extends Record<string, any>>({
           </div>
         </div>
 
-        {search && (
+        {search !== undefined && (
           <div className="flex items-center space-x-2">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
               <Input
-                placeholder={search.placeholder || 'Search...'}
+                placeholder="Search..."
                 value={searchValue}
                 onChange={(e) => handleSearch(e.target.value)}
                 className="pl-10"
@@ -124,7 +125,7 @@ export function DataTable<T extends Record<string, any>>({
                 {columns.map((column) => (
                   <TableHead
                     key={String(column.key)}
-                    className={column.width ? { width: column.width } : {}}
+                    className={column.width ? `w-[${column.width}]` : ''}
                   >
                     <div className="flex items-center space-x-1">
                       <span>{column.label}</span>
@@ -133,21 +134,21 @@ export function DataTable<T extends Record<string, any>>({
                           variant="ghost"
                           size="sm"
                           className="h-6 w-6 p-0"
-                          onClick={() => handleSort(column.key)}
+                          onClick={() => handleSort(String(column.key))}
                         >
                           <div className="flex flex-col">
                             <ChevronUp
                               className={`h-3 w-3 ${
-                                sort.field === column.key &&
-                                sort.direction === 'asc'
+                                sort.sortBy === String(column.key) &&
+                                sort.sortOrder === 'asc'
                                   ? 'text-blue-600'
                                   : 'text-gray-400'
                               }`}
                             />
                             <ChevronDown
                               className={`h-3 w-3 -mt-1 ${
-                                sort.field === column.key &&
-                                sort.direction === 'desc'
+                                sort.sortBy === String(column.key) &&
+                                sort.sortOrder === 'desc'
                                   ? 'text-blue-600'
                                   : 'text-gray-400'
                               }`}
@@ -203,21 +204,16 @@ export function DataTable<T extends Record<string, any>>({
           <div className="flex items-center justify-between mt-4">
             <div className="flex items-center space-x-2">
               <span className="text-sm text-gray-600">
-                Showing {(pagination.page - 1) * pagination.pageSize + 1} to{' '}
-                {Math.min(
-                  pagination.page * pagination.pageSize,
-                  pagination.total
-                )}{' '}
+                Showing {(pagination.page - 1) * pagination.limit + 1} to{' '}
+                {Math.min(pagination.page * pagination.limit, pagination.total)}{' '}
                 of {pagination.total} results
               </span>
             </div>
 
             <div className="flex items-center space-x-2">
               <Select
-                value={String(pagination.pageSize)}
-                onValueChange={(value) =>
-                  pagination.onPageSizeChange(Number(value))
-                }
+                value={String(pagination.limit)}
+                onValueChange={(value) => onLimitChange?.(Number(value))}
               >
                 <SelectTrigger className="w-20">
                   <SelectValue />
@@ -234,25 +230,21 @@ export function DataTable<T extends Record<string, any>>({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => pagination.onPageChange(pagination.page - 1)}
+                  onClick={() => onPageChange?.(pagination.page - 1)}
                   disabled={pagination.page <= 1}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
 
                 <span className="text-sm px-2">
-                  Page {pagination.page} of{' '}
-                  {Math.ceil(pagination.total / pagination.pageSize)}
+                  Page {pagination.page} of {pagination.totalPages}
                 </span>
 
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => pagination.onPageChange(pagination.page + 1)}
-                  disabled={
-                    pagination.page >=
-                    Math.ceil(pagination.total / pagination.pageSize)
-                  }
+                  onClick={() => onPageChange?.(pagination.page + 1)}
+                  disabled={pagination.page >= pagination.totalPages}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>

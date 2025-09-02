@@ -3,11 +3,10 @@ import { assertPermission } from '@/lib/rbac'
 import {
   createProductSchema,
   queryParamsSchema,
-  type CreateProduct,
 } from '@/lib/validations/master-data'
 
 // Mock data - this should be replaced with database calls
-let products = [
+const products = [
   {
     id: '1',
     name: 'Urea Fertilizer',
@@ -57,7 +56,7 @@ export async function GET(request: NextRequest) {
 
     const {
       page = 1,
-      limit = 20,
+      pageSize = 20,
       search = '',
       sortBy = 'createdAt',
       sortOrder = 'desc',
@@ -101,17 +100,17 @@ export async function GET(request: NextRequest) {
     })
 
     // Pagination
-    const startIndex = (page - 1) * limit
-    const endIndex = startIndex + limit
+    const startIndex = (page - 1) * pageSize
+    const endIndex = startIndex + pageSize
     const paginatedProducts = filteredProducts.slice(startIndex, endIndex)
 
     return NextResponse.json({
       data: paginatedProducts,
       pagination: {
         page,
-        limit,
+        limit: pageSize,
         total: filteredProducts.length,
-        totalPages: Math.ceil(filteredProducts.length / limit),
+        totalPages: Math.ceil(filteredProducts.length / pageSize),
       },
     })
   } catch (error) {
@@ -148,6 +147,7 @@ export async function POST(request: NextRequest) {
     const newProduct = {
       id: (products.length + 1).toString(),
       ...validatedData,
+      description: validatedData.description || '',
       status: 'ACTIVE',
       companyId: '1', // Mock company ID
       createdAt: new Date(),
