@@ -84,4 +84,4 @@ This project follows a phased development approach. See `plan.md` for detailed i
 
 ## License
 
-Private - All rights reserved
+MIT License
